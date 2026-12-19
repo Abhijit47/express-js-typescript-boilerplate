@@ -1,5 +1,5 @@
 import 'dotenv/config';
-// import { env } from './config/env.js'; // Must run first to validate .env
+import { env } from './config/env.js'; // Must run first to validate .env
 
 import app from './app.js';
 import { logger } from './utils/logger.js';
@@ -10,8 +10,7 @@ process.on('uncaughtException', (err: Error) => {
   process.exit(1);
 });
 
-// const port = Number(env.PORT ?? 5000);
-const port = Number(5000);
+const port = Number(env.PORT ?? 5000);
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('PORT must be an integer between 1 and 65535');

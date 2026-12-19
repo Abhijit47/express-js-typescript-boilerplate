@@ -35,18 +35,6 @@ export const globalErrorHandler: ErrorRequestHandler = (
     ...(validationErrors ? { validationErrors } : {}),
   };
 
-  // Log unexpected errors in development or to your logger
-  // if (process.env.NODE_ENV !== 'production') {
-  //   // console.error('Error:', err);
-  //   logger.error(logPayload, 'Unexpected error occurred');
-  // }
-
-  // if (statusCode >= 500) {
-  //   logger.error(logPayload, message);
-  // } else {
-  //   logger.warn(logPayload, message);
-  // }
-
   if (statusCode >= 500) {
     activeLogger.error(logPayload, message);
   } else {
