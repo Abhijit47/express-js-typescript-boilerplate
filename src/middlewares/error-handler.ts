@@ -1,7 +1,11 @@
 import type { ErrorRequestHandler } from 'express';
+import { flattenError, ZodError } from 'zod';
 import { AppError } from '../utils/AppError.js';
 import { logger } from '../utils/logger.js';
-// import type { ZodError } from 'zod';
+import {
+  ValidationError,
+  type ValidationErrorsBySource,
+} from '../utils/ValidationError.js';
 
 export const globalErrorHandler: ErrorRequestHandler = (
   err: unknown,
@@ -13,9 +17,19 @@ export const globalErrorHandler: ErrorRequestHandler = (
   let statusCode = 500;
   let message = 'Internal Server Error';
   let isOperational = false;
-  const validationErrors: Record<string, string[] | undefined> | undefined = {};
+  let validationErrors: ValidationErrorsBySource | undefined;
 
-  if (err instanceof AppError) {
+  if (err instanceof ValidationError) {
+    statusCode = err.statusCode;
+    message = err.message;
+    isOperational = err.isOperational;
+    validationErrors = err.errors;
+  } else if (err instanceof ZodError) {
+    statusCode = 400;
+    message = 'Validation failed';
+    isOperational = true;
+    validationErrors = { body: flattenError(err) };
+  } else if (err instanceof AppError) {
     statusCode = err.statusCode;
     message = err.message;
     isOperational = err.isOperational;

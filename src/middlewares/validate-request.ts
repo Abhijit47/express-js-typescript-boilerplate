@@ -1,5 +1,6 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { z } from 'zod';
+import { ValidationError } from '../utils/ValidationError.js';
 
 interface RequestSchemas<
   TParams extends z.ZodType = z.ZodType,
@@ -29,17 +30,40 @@ export const validateRequest = <
   return (req: Request, _res: Response, next: NextFunction) => {
     try {
       const validated: Record<string, unknown> = {};
+      const errors: Record<string, unknown> = {};
 
       if (schemas.params) {
-        validated.params = schemas.params.parse(req.params);
+        const result = schemas.params.safeParse(req.params);
+        if (result.success) {
+          validated.params = result.data;
+        } else {
+          errors.params = z.flattenError(result.error);
+        }
       }
+
       if (schemas.body) {
-        validated.body = schemas.body.parse(req.body);
-        req.body = validated.body; // req.body is still writable in Express 5
+        const result = schemas.body.safeParse(req.body ?? {});
+        if (result.success) {
+          validated.body = result.data;
+          req.body = result.data; // Writable in Express 5
+        } else {
+          errors.body = z.flattenError(result.error);
+        }
       }
+
       if (schemas.query) {
-        // Never reassign req.query in Express 5 (read-only getter)
-        validated.query = schemas.query.parse(req.query);
+        const result = schemas.query.safeParse(req.query);
+        if (result.success) {
+          // Never reassign req.query in Express 5 (read-only getter)
+          validated.query = result.data;
+        } else {
+          errors.query = z.flattenError(result.error);
+        }
+      }
+
+      if (Object.keys(errors).length > 0) {
+        next(new ValidationError(errors));
+        return;
       }
 
       req.validated = validated;
